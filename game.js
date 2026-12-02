@@ -179,8 +179,10 @@
     ctx.beginPath(); ctx.arc(fx, fy, width * 0.62, 0, Math.PI * 2); ctx.fill();
   }
 
-  function drawHorse(phase, pal) {
+  function drawHorse(phase, pal, opt = {}) {
     const bob = Math.sin(phase * 2) * 3;
+    const raise = opt.raise || 0;     // 顔を上げる量（ガスで苦しむ）
+    const tl = opt.tailLift || 0;     // しっぽを持ち上げる量（ガス噴射）
     const hipY = -50 + bob;
 
     // 奥の脚
@@ -194,12 +196,12 @@
     ctx.lineWidth = 11;
     ctx.beginPath();
     ctx.moveTo(-44, -72 + bob);
-    ctx.quadraticCurveTo(-70, -78 + bob + tw * 0.4, -92, -60 + bob + tw);
+    ctx.quadraticCurveTo(-70, -78 + bob + tw * 0.4 - 30 * tl, -92 + 24 * tl, -60 + bob + tw * (1 - tl * 0.7) - 62 * tl);
     ctx.stroke();
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(-50, -70 + bob);
-    ctx.quadraticCurveTo(-78, -66 + bob + tw * 0.6, -100, -48 + bob + tw * 1.3);
+    ctx.quadraticCurveTo(-78, -66 + bob + tw * 0.6 - 34 * tl, -100 + 30 * tl, -48 + bob + tw * (1.3 - tl) - 70 * tl);
     ctx.stroke();
 
     // 胴体
@@ -215,6 +217,12 @@
     ctx.beginPath(); ctx.ellipse(-30, -60 + bob, 14, 12, 0.3, 0, Math.PI * 2); ctx.fill();
 
     // 首と頭
+    ctx.save();
+    if (raise > 0) {
+      ctx.translate(34, -66 + bob);
+      ctx.rotate(-0.7 * raise + Math.sin(phase * 5) * 0.06 * raise);
+      ctx.translate(-34, 66 - bob);
+    }
     ctx.fillStyle = pal.body;
     ctx.beginPath();
     ctx.moveTo(22, -74 + bob);
@@ -229,6 +237,11 @@
     ctx.beginPath(); ctx.ellipse(6, 0, 20, 9.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = pal.shade;
     ctx.beginPath(); ctx.ellipse(20, 2, 6, 6, 0, 0, Math.PI * 2); ctx.fill();
+    if (raise > 0.3) {
+      // 苦しそうに開いた口
+      ctx.fillStyle = '#3a1414';
+      ctx.beginPath(); ctx.ellipse(18, 7, 6, 3.5 * raise, 0.2, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
     // 耳
     ctx.fillStyle = pal.body;
@@ -245,6 +258,7 @@
     ctx.moveTo(48, -106 + bob);
     ctx.quadraticCurveTo(32, -96 + bob + tw * 0.3, 20, -78 + bob);
     ctx.stroke();
+    ctx.restore();
 
     // 手前の脚
     drawLeg(-30, hipY, phase, pal.shade, pal.hoof, 9);
@@ -252,18 +266,22 @@
   }
 
   // ===== 忍者 =====
-  function drawNinja(phase, time) {
+  function drawNinja(phase, time, raise = 0) {
     const bob = Math.sin(phase * 2) * 3 - Math.sin(phase * 2 + 0.6) * 1.5;
+    const wob = raise > 0 ? Math.sin(time * 22) * 1.5 * raise : 0;
+    // 頭の位置（苦しむと後ろに反って上を向く）
+    const hx = 10 - 9 * raise + wob, hy = -116 - 4 * raise + bob;
+    const sx = 6 - 7 * raise, sy = -104 - 1 * raise + bob; // 肩
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     // 背中の刀
     ctx.strokeStyle = '#3a2a1e';
     ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-4, -92 + bob); ctx.lineTo(-24, -124 + bob); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4 - 4 * raise, -92 + bob); ctx.lineTo(-24 - 8 * raise, -124 + bob + 4 * raise); ctx.stroke();
     ctx.strokeStyle = '#c9a43a';
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-14, -112 + bob); ctx.lineTo(-20, -108 + bob); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-14 - 6 * raise, -112 + bob); ctx.lineTo(-20 - 6 * raise, -108 + bob); ctx.stroke();
 
     // 脚
     ctx.strokeStyle = '#1a1d36';
@@ -275,7 +293,7 @@
     // 胴
     ctx.lineWidth = 17;
     ctx.strokeStyle = '#232846';
-    ctx.beginPath(); ctx.moveTo(-6, -82 + bob); ctx.lineTo(6, -104 + bob); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, -82 + bob); ctx.lineTo(sx, sy); ctx.stroke();
     // 帯
     ctx.strokeStyle = '#7a1f2b';
     ctx.lineWidth = 4;
@@ -284,40 +302,67 @@
     // 腕と手綱
     ctx.strokeStyle = '#232846';
     ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(6, -102 + bob); ctx.lineTo(18, -92 + bob); ctx.lineTo(30, -90 + bob); ctx.stroke();
-    ctx.strokeStyle = '#3b2412';
-    ctx.lineWidth = 1.5;
     const hb = Math.sin(phase * 2) * 3;
-    ctx.beginPath(); ctx.moveTo(31, -90 + bob); ctx.lineTo(64, -94 + hb); ctx.stroke();
+    if (raise > 0.4) {
+      // 片手で鼻を押さえる
+      ctx.beginPath(); ctx.moveTo(sx, sy + 2); ctx.lineTo(sx + 14, sy - 2); ctx.lineTo(hx + 8, hy + 3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx, sy + 3); ctx.lineTo(sx + 16, sy + 14); ctx.lineTo(28, -88 + bob); ctx.stroke();
+      ctx.strokeStyle = '#3b2412';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(29, -88 + bob); ctx.quadraticCurveTo(46, -76 + bob, 60, -104 + hb); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(sx, sy + 2); ctx.lineTo(18, -92 + bob); ctx.lineTo(30, -90 + bob); ctx.stroke();
+      ctx.strokeStyle = '#3b2412';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(31, -90 + bob); ctx.lineTo(64, -94 + hb); ctx.stroke();
+    }
 
     // はちまきのたなびき
     const w1 = Math.sin(time * 18) * 4, w2 = Math.sin(time * 18 + 1.4) * 5;
     ctx.strokeStyle = '#d93636';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(2, -122 + bob);
-    ctx.quadraticCurveTo(-14, -124 + bob + w1, -32, -118 + bob + w2);
+    ctx.moveTo(hx - 8, hy - 6);
+    ctx.quadraticCurveTo(hx - 24, hy - 8 + w1, hx - 42, hy - 2 + w2);
     ctx.stroke();
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(2, -121 + bob);
-    ctx.quadraticCurveTo(-12, -116 + bob + w2, -28, -110 + bob + w1);
+    ctx.moveTo(hx - 8, hy - 5);
+    ctx.quadraticCurveTo(hx - 22, hy + w2, hx - 38, hy + 6 + w1);
     ctx.stroke();
 
     // 頭
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(-0.5 * raise);
     ctx.fillStyle = '#232846';
-    ctx.beginPath(); ctx.arc(10, -116 + bob, 10.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, Math.PI * 2); ctx.fill();
     // 目元
     ctx.fillStyle = '#f2cba0';
-    ctx.beginPath();
-    ctx.ellipse(15, -117 + bob, 6, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#111';
-    ctx.beginPath(); ctx.arc(17, -117 + bob, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5, -1, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+    if (raise > 0.5) {
+      // 「><」の苦しい目
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(4, -3); ctx.lineTo(7, -1); ctx.lineTo(4, 1);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.arc(7, -1, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
     // はちまき
     ctx.strokeStyle = '#d93636';
     ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.arc(10, -116 + bob, 10.5, Math.PI * 1.05, Math.PI * 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 10.5, Math.PI * 1.05, Math.PI * 1.85); ctx.stroke();
+    ctx.restore();
+
+    if (raise > 0.5) {
+      // 汗
+      ctx.fillStyle = 'rgba(160,220,255,0.9)';
+      const d = (time * 1.5) % 1;
+      ctx.beginPath(); ctx.arc(hx + 12, hy - 10 + d * 14, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   // ===== 岩・アイテム =====
@@ -393,6 +438,35 @@
     ctx.fillRect(x - 7, cy + 2, 14, 12);
   }
 
+  // ===== 黄色いガス =====
+  function makeGas(x, y) {
+    const puffs = [];
+    for (let i = 0; i < 9; i++) {
+      puffs.push({ ox: rand(-34, 34), oy: rand(-26, 22), r: rand(16, 28), ph: rand(0, 6) });
+    }
+    return { x, y, lift: 150, age: 0, puffs };
+  }
+
+  function drawPuff(x, y, r, a) {
+    ctx.fillStyle = `rgba(214,200,40,${(a * 0.35).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(240,228,70,${(a * 0.55).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawGas(g) {
+    const sc = Math.min(1, 0.3 + g.age * 2.5) * (1 + g.age * 0.2);
+    ctx.fillStyle = 'rgba(150,140,20,0.18)';
+    ctx.beginPath(); ctx.ellipse(g.x, g.y, 50 * sc, 9 * sc, 0, 0, Math.PI * 2); ctx.fill();
+    for (const p of g.puffs) {
+      drawPuff(
+        g.x + p.ox * sc + Math.sin(time * 3 + p.ph) * 4,
+        g.y - g.lift + p.oy * sc + Math.cos(time * 2.5 + p.ph) * 4,
+        p.r * sc, 1,
+      );
+    }
+  }
+
   // ===== ゲーム状態 =====
   let state = 'title';   // title | play | over
   let paused = false;
@@ -404,15 +478,23 @@
   let best = loadBest();
   let newBest = false;
   let overTime = 0;
-  let player, bigHorse, rocks, items, parts, texts, speedLines;
-  let spawnT, itemT, shake, flash;
+  let player, bigHorse, rocks, items, parts, texts, speedLines, gases;
+  let spawnT, itemT, gasT, shake, flash;
+  const GAS_DECAY = 0.04;     // 何もしなくても少しずつ抜ける量(/s)
+  const GAS_MASH = 0.11;      // 連打1回で減る量
+  const GAS_DPS = 5;          // ガス中の継続ダメージ(/s)
 
   function reset() {
     runTime = 0;
     speed = 330;
     dist = 0;
-    player = { y: (TOP + BOTTOM) / 2, target: null, hp: MAX_HP, shownHp: MAX_HP, inv: 0, phase: 0 };
-    bigHorse = { y: TOP + 40, ty: TOP + 40, phase: 1.3, retarget: 1, xOff: 0 };
+    player = {
+      y: (TOP + BOTTOM) / 2, target: null, hp: MAX_HP, shownHp: MAX_HP, inv: 0, phase: 0,
+      gas: 0, raise: 0, gasVis: 0, gasImmune: 0, mashPop: 0,
+    };
+    bigHorse = { y: TOP + 40, ty: TOP + 40, phase: 1.3, retarget: 1, xOff: 0, mode: 'run', modeT: 0, aimY: 0, tail: 0 };
+    gases = [];
+    gasT = rand(7, 10);
     rocks = [];
     items = [];
     parts = [];
@@ -440,6 +522,24 @@
     vibrate([60, 40, 120]);
   }
 
+  function mash() {
+    if (player.gas <= 0) return;
+    player.gas = Math.max(0, player.gas - GAS_MASH);
+    player.mashPop = 0.15;
+    for (let i = 0; i < 3; i++) {
+      parts.push({ x: PX + rand(-40, 40), y: player.y - rand(40, 110), vx: rand(-120, 60), vy: rand(-80, 20),
+        life: 0.5, max: 0.5, r: rand(6, 12), color: '235,220,60', grow: 20 });
+    }
+    if (player.gas <= 0) releaseGas();
+  }
+
+  function releaseGas() {
+    player.gas = 0;
+    player.gasImmune = 1.0;
+    addSparkles(PX, player.y - 80);
+    texts.push({ x: PX, y: player.y - 150, text: '脱出！', color: '#9ef0ff', life: 1 });
+  }
+
   function action() {
     if (state === 'title') startGame();
     else if (state === 'over' && overTime > 0.7) startGame();
@@ -455,6 +555,7 @@
   window.addEventListener('keydown', (e) => {
     if (['ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyS'].includes(e.code)) e.preventDefault();
     if (!keys[e.code]) {
+      if (state === 'play' && !paused && player.gas > 0 && ['Space', 'Enter', 'KeyZ', 'KeyX'].includes(e.code)) mash();
       if (e.code === 'Space' || e.code === 'Enter') action();
       if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     }
@@ -501,13 +602,15 @@
       action();
       return;
     }
+    if (player.gas > 0) mash();
     drag = { id: e.pointerId, sy: p.y, py: player.y };
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id || state !== 'play') return;
     const p = toLocal(e);
-    player.target = clamp(drag.py + (p.y - drag.sy) * 1.4, TOP, BOTTOM);
+    const dir = player.gas > 0 ? -1 : 1; // ガス中は上下反転
+    player.target = clamp(drag.py + (p.y - drag.sy) * 1.4 * dir, TOP, BOTTOM);
   });
   const endDrag = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
   canvas.addEventListener('pointerup', endDrag);
@@ -585,7 +688,8 @@
     if (playing) {
       if (up || down) {
         player.target = null;
-        player.y += (down ? 1 : -1) * MOVE_SPEED * dt;
+        const dir = player.gas > 0 ? -1 : 1; // ガス中は上下反転
+        player.y += (down ? 1 : -1) * dir * MOVE_SPEED * dt;
       } else if (player.target !== null) {
         const d = player.target - player.y;
         const step = MOVE_SPEED * 1.4 * dt;
@@ -602,12 +706,47 @@
 
     // 大きな馬（ゆらゆら上下に走る）
     bigHorse.phase += dt * 9.5;
-    bigHorse.retarget -= dt;
-    if (bigHorse.retarget <= 0) {
-      bigHorse.ty = rand(TOP - 10, BOTTOM - 60);
-      bigHorse.retarget = rand(1.2, 2.8);
+    if (playing) {
+      if (bigHorse.mode === 'run') {
+        gasT -= dt;
+        if (gasT <= 0 && player.gas <= 0) {
+          // 狙いを定める：プレイヤーと同じ列へ移動してしっぽを上げる
+          bigHorse.mode = 'aim';
+          bigHorse.modeT = 1.0;
+          bigHorse.aimY = player.y;
+        }
+      } else if (bigHorse.mode === 'aim') {
+        bigHorse.modeT -= dt;
+        bigHorse.ty = bigHorse.aimY;
+        if (bigHorse.modeT <= 0) {
+          gases.push(makeGas(W - 150 + bigHorse.xOff, bigHorse.aimY));
+          texts.push({ x: W - 150, y: bigHorse.aimY - 230, text: 'ぷぅ〜', color: '#fff06a', life: 1.1 });
+          bigHorse.mode = 'fire';
+          bigHorse.modeT = 0.5;
+        }
+      } else if (bigHorse.mode === 'fire') {
+        bigHorse.modeT -= dt;
+        if (bigHorse.modeT <= 0) {
+          bigHorse.mode = 'run';
+          bigHorse.retarget = rand(0.5, 1.2);
+          const k = clamp(runTime / 90, 0, 1);
+          gasT = rand(lerp(7, 3.5, k), lerp(11, 6, k));
+        }
+      }
+    } else if (state !== 'play') {
+      bigHorse.mode = 'run';
     }
-    bigHorse.y = lerp(bigHorse.y, bigHorse.ty, Math.min(1, dt * 1.5));
+    if (bigHorse.mode === 'run') {
+      bigHorse.retarget -= dt;
+      if (bigHorse.retarget <= 0) {
+        bigHorse.ty = rand(TOP - 10, BOTTOM - 60);
+        bigHorse.retarget = rand(1.2, 2.8);
+      }
+    }
+    const horseRate = bigHorse.mode === 'run' ? 1.5 : 6;
+    bigHorse.y = lerp(bigHorse.y, bigHorse.ty, Math.min(1, dt * horseRate));
+    const tailTarget = bigHorse.mode === 'run' ? 0 : 1;
+    bigHorse.tail = lerp(bigHorse.tail, tailTarget, Math.min(1, dt * (tailTarget ? 4 : 3)));
     if (state === 'over') bigHorse.xOff += dt * 160 * Math.min(1, overTime);
 
     // 土ぼこり
@@ -636,6 +775,40 @@
         itemT = rand(10, 17);
       }
     }
+
+    // ガスの移動・当たり判定
+    for (const g of gases) {
+      g.age += dt;
+      g.x -= (300 + speed * 0.3) * dt;
+      g.lift = lerp(g.lift, 30, Math.min(1, dt * 5));
+      const sc = Math.min(1, 0.3 + g.age * 2.5) * (1 + g.age * 0.2);
+      if (playing && !g.dead && player.gas <= 0 && player.gasImmune <= 0 &&
+          Math.abs(g.x - PX) < 42 * sc + 36 &&
+          Math.abs(g.y - player.y) < 20 + 10 * sc) {
+        g.dead = true;
+        player.gas = 1;
+        player.target = null;
+        drag = null;
+        texts.push({ x: PX + 190, y: player.y - 90, text: 'うっ…くさい！', color: '#fff06a', life: 1.1 });
+        vibrate([40, 30, 40]);
+      }
+    }
+    gases = gases.filter((g) => !g.dead && g.x > -120);
+
+    if (player.gasImmune > 0) player.gasImmune -= dt;
+    if (player.mashPop > 0) player.mashPop -= dt;
+    if (playing && player.gas > 0) {
+      player.gas -= GAS_DECAY * dt;
+      player.hp = Math.max(0, player.hp - GAS_DPS * dt);
+      if (Math.random() < dt * 8) {
+        parts.push({ x: PX + rand(-50, 50), y: player.y - rand(20, 120), vx: rand(-80, -20), vy: rand(-30, 10),
+          life: 0.8, max: 0.8, r: rand(6, 12), color: '230,215,50', grow: 12 });
+      }
+      if (player.gas <= 0) releaseGas();
+      if (player.hp <= 0) gameOver();
+    }
+    player.raise = lerp(player.raise, player.gas > 0 ? 1 : 0, Math.min(1, dt * 8));
+    player.gasVis = lerp(player.gasVis, player.gas > 0 && state === 'play' ? 1 : 0, Math.min(1, dt * 4));
 
     // 岩とアイテムの移動・当たり判定
     for (const rk of rocks) {
@@ -706,9 +879,17 @@
     ctx.save();
     if (blink) ctx.globalAlpha = 0.35;
     ctx.translate(PX, player.y);
-    drawHorse(player.phase, PLAYER_HORSE);
-    drawNinja(player.phase, time);
+    if (player.raise > 0.05) ctx.translate(Math.sin(time * 30) * 2 * player.raise, 0);
+    drawHorse(player.phase, PLAYER_HORSE, { raise: player.raise });
+    drawNinja(player.phase, time, player.raise);
     ctx.restore();
+    if (player.gas > 0) {
+      // まとわりつくガス
+      for (let i = 0; i < 8; i++) {
+        const a = time * 2.2 + i * (Math.PI * 2 / 8);
+        drawPuff(PX + Math.cos(a) * 80, player.y - 72 + Math.sin(a) * 56, 13 + Math.sin(time * 4 + i) * 3, 0.45);
+      }
+    }
   }
 
   function drawBigHorse() {
@@ -716,9 +897,10 @@
     const x = W + 15 + bigHorse.xOff;
     drawShadow(x - 40, bigHorse.y + 3, 150, 18);
     ctx.save();
-    ctx.translate(x, bigHorse.y);
+    const strain = bigHorse.mode === 'aim' ? Math.sin(time * 60) * 2 : 0;
+    ctx.translate(x + strain, bigHorse.y);
     ctx.scale(s, s);
-    drawHorse(bigHorse.phase, BIG_HORSE);
+    drawHorse(bigHorse.phase, BIG_HORSE, { tailLift: bigHorse.tail });
     ctx.restore();
   }
 
@@ -732,12 +914,25 @@
     for (const s of speedLines) { ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + s.len, s.y); }
     ctx.stroke();
 
+    // ガス噴射の予告（狙われている列に警告ライン）
+    if (bigHorse.mode === 'aim' && state === 'play') {
+      const a = 0.35 + Math.sin(time * 20) * 0.25;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255,230,60,${a.toFixed(3)})`;
+      ctx.lineWidth = 6;
+      ctx.setLineDash([18, 14]);
+      ctx.lineDashOffset = time * 120;
+      ctx.beginPath(); ctx.moveTo(PX - 60, bigHorse.aimY); ctx.lineTo(W - 120, bigHorse.aimY); ctx.stroke();
+      ctx.restore();
+    }
+
     // yの小さい順に描いて奥行きを出す
     const list = [];
     list.push({ y: player.y, draw: drawPlayer });
     list.push({ y: bigHorse.y, draw: drawBigHorse });
     for (const rk of rocks) list.push({ y: rk.y, draw: () => drawRock(rk) });
     for (const it of items) list.push({ y: it.y, draw: () => drawOnigiri(it, time) });
+    for (const g of gases) list.push({ y: g.y + 1, draw: () => drawGas(g) });
     list.sort((a, b) => a.y - b.y);
     for (const o of list) o.draw();
 
@@ -820,6 +1015,43 @@
     }
   }
 
+  function drawGasUI() {
+    if (bigHorse.mode === 'aim') {
+      const x = W - 190, y = bigHorse.aimY - 110;
+      const s = 1 + Math.sin(time * 20) * 0.12;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = '#ffe23a';
+      ctx.strokeStyle = 'rgba(20,10,30,0.85)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a1a10';
+      ctx.font = `bold 34px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, 2);
+      ctx.restore();
+    }
+    if (player.gas <= 0) return;
+    const pop = player.mashPop > 0 ? 1 + player.mashPop * 1.2 : 1;
+    const cx = PX + 10, cy = Math.max(110, player.y - 190);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pop, pop);
+    outlinedText(isTouch ? 'タップ連打で振りほどけ！' : 'Space 連打で振りほどけ！', 0, 0, 22, '#fff06a');
+    ctx.restore();
+    // 残りガスゲージ
+    const bw = 160, bh = 12, bx = cx - bw / 2, by = cy + 20;
+    roundRect(bx - 2, by - 2, bw + 4, bh + 4, 6);
+    ctx.fillStyle = 'rgba(20,10,30,0.8)';
+    ctx.fill();
+    ctx.fillStyle = '#e8d43a';
+    roundRect(bx, by, Math.max(6, bw * player.gas), bh, 5);
+    ctx.fill();
+    outlinedText('⇅ 操作反転中', cx, by + 32, 16, '#ffb0b0', 'center', 'normal');
+  }
+
   function dim(a) {
     ctx.fillStyle = `rgba(15,8,25,${a})`;
     ctx.fillRect(0, 0, W, H);
@@ -833,17 +1065,18 @@
     outlinedText('忍者ホースダッシュ', W / 2, y, 64, '#ffe9b0');
     outlinedText('〜 巨大な白馬を追いかけろ！ 〜', W / 2, y + 56, 22, '#ffd0d0', 'center', 'normal');
 
-    roundRect(W / 2 - 280, 268, 560, 120, 16);
+    roundRect(W / 2 - 300, 256, 600, 150, 16);
     ctx.fillStyle = 'rgba(20,10,30,0.6)';
     ctx.fill();
-    outlinedText('PC：↑↓ キー（W / S）で上下に移動', W / 2, 296, 20, '#fff', 'center', 'normal');
-    outlinedText('スマホ：画面を上下にドラッグして移動', W / 2, 326, 20, '#fff', 'center', 'normal');
-    outlinedText('岩をよけて、おにぎりで体力回復！', W / 2, 356, 20, '#bfffc4', 'center', 'normal');
+    outlinedText('PC：↑↓ キー（W / S）で上下に移動', W / 2, 282, 20, '#fff', 'center', 'normal');
+    outlinedText('スマホ：画面を上下にドラッグして移動', W / 2, 312, 20, '#fff', 'center', 'normal');
+    outlinedText('岩をよけて、おにぎりで体力回復！', W / 2, 342, 20, '#bfffc4', 'center', 'normal');
+    outlinedText('白馬の黄色いガスに捕まったら連打で脱出！', W / 2, 372, 20, '#fff06a', 'center', 'normal');
 
     if (Math.floor(time * 2) % 2 === 0) {
-      outlinedText(isTouch ? 'タップしてスタート' : 'クリック / Space でスタート', W / 2, 430, 30, '#ffffff');
+      outlinedText(isTouch ? 'タップしてスタート' : 'クリック / Space でスタート', W / 2, 448, 30, '#ffffff');
     }
-    if (best > 0) outlinedText(`ベスト記録：${best} m`, W / 2, 480, 20, '#ffd9a0', 'center', 'normal');
+    if (best > 0) outlinedText(`ベスト記録：${best} m`, W / 2, 495, 20, '#ffd9a0', 'center', 'normal');
   }
 
   function drawPause() {
@@ -897,7 +1130,20 @@
       ctx.fillRect(0, 0, W, H);
     }
 
+    // ガスで視界が黄色くなる
+    if (player.gasVis > 0.01) {
+      const k = player.gasVis;
+      ctx.fillStyle = `rgba(235,215,40,${(0.3 * k).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+      const g = ctx.createRadialGradient(PX + 100, player.y - 60, 80, W / 2, H / 2, W * 0.7);
+      g.addColorStop(0, 'rgba(200,180,20,0)');
+      g.addColorStop(1, `rgba(150,130,10,${((0.6 + Math.sin(time * 4) * 0.1) * k).toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
     if (state === 'play' || state === 'over') drawHUD();
+    if (state === 'play' && !paused) drawGasUI();
     if (state === 'title') drawTitle();
     if (state === 'play' && paused) drawPause();
     if (state === 'over') drawOver();
