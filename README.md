@@ -22,3 +22,19 @@
 
 ビルド不要です。`index.html` をブラウザで開くだけで遊べます。
 GitHub Pages などの静的ホスティングに置けばスマホからも遊べます。
+
+## 難易度の調整
+
+`game.js` の先頭にある **「難易度設定」ブロック**の数値を書き換えると、ゲームバランスを変えられます。
+
+| 項目 | 主な設定 |
+| --- | --- |
+| 走る速さ | `SPEED_START` / `SPEED_GROW` / `SPEED_MAX` |
+| 岩の頻度 | `ROCK_INTERVAL_START`（最初の間隔）/ `ROCK_INTERVAL_MIN`（最短の間隔）/ `ROCK_INTERVAL_SHRINK`（短くなるペース） |
+| 岩の同時出現 | `ROCK_DOUBLE_AFTER` / `ROCK_DOUBLE_CHANCE` / `ROCK_TRIPLE_AFTER` / `ROCK_TRIPLE_CHANCE` |
+| 岩のダメージ | `ROCK_DMG_SMALL` / `ROCK_DMG_BIG` |
+| ガスの頻度 | `GAS_FIRST`（最初のガス）/ `GAS_INTERVAL_START` / `GAS_INTERVAL_END` / `GAS_RAMP_TIME` |
+| ガスの強さ | `GAS_WARNING`（予告時間）/ `GAS_DPS`（継続ダメージ）/ `GAS_MASH`（連打の効き）|
+| おにぎり | `ITEM_INTERVAL` / `ITEM_HEAL` |
+
+`[a, b]` の形で書かれているものは「a〜b 秒の間でランダム」という意味です。

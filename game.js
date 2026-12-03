@@ -5,8 +5,55 @@
   const HORIZON = 255;             // 地平線
   const TOP = 300, BOTTOM = 505;   // プレイヤーが移動できる範囲（足元のy）
   const PX = 210;                  // プレイヤーのx座標
-  const MOVE_SPEED = 340;          // 上下移動速度(px/s)
-  const MAX_HP = 100;
+
+  // =====================================================================
+  //  難易度設定 ― ここの数値を変えるとゲームバランスを調整できます
+  //  （[a, b] と書いてあるものは「a〜b の間でランダム」の意味）
+  // =====================================================================
+
+  // --- プレイヤー ---
+  const MAX_HP = 100;                // 体力の最大値
+  const MOVE_SPEED = 340;            // 上下移動の速さ(px/秒)
+
+  // --- 走る速さ ---
+  const SPEED_START = 330;           // スタート時の速さ
+  const SPEED_GROW = 9;              // 1秒ごとに増える速さ
+  const SPEED_MAX = 980;             // 速さの上限
+
+  // --- 岩 ---
+  const ROCK_FIRST = 1.4;            // スタートから最初の岩までの秒数
+  const ROCK_INTERVAL_START = 1.25;  // 岩が出る間隔(秒)：スタート時
+  const ROCK_INTERVAL_MIN = 0.45;    // 岩が出る間隔(秒)：いちばん短いとき
+  const ROCK_INTERVAL_SHRINK = 0.012;// 1秒ごとに間隔が短くなる量
+  const ROCK_INTERVAL_RANDOM = 0.25; // 間隔のばらつき（0.25 なら ±25%）
+  const ROCK_DOUBLE_AFTER = 20;      // この秒数を過ぎると2個同時に出るようになる
+  const ROCK_DOUBLE_CHANCE = 0.45;   // 2個同時に出る確率
+  const ROCK_TRIPLE_AFTER = 50;      // この秒数を過ぎると3個同時に出るようになる
+  const ROCK_TRIPLE_CHANCE = 0.3;    // 3個同時に出る確率
+  const ROCK_BIG_CHANCE_START = 0.2; // 大きい岩の確率：スタート時
+  const ROCK_BIG_CHANCE_GROW = 0.006;// 大きい岩の確率が1秒ごとに増える量
+  const ROCK_BIG_CHANCE_MAX = 0.5;   // 大きい岩の確率の上限
+  const ROCK_DMG_SMALL = 18;         // 小さい岩のダメージ
+  const ROCK_DMG_BIG = 30;           // 大きい岩のダメージ
+  const HIT_INVINCIBLE = 1.1;        // 岩に当たった後の無敵時間(秒)
+
+  // --- 白馬のガス ---
+  const GAS_FIRST = [7, 10];         // スタートから最初のガスまでの秒数
+  const GAS_INTERVAL_START = [7, 11];// ガスの間隔(秒)：スタート時
+  const GAS_INTERVAL_END = [3.5, 6]; // ガスの間隔(秒)：いちばん短いとき
+  const GAS_RAMP_TIME = 90;          // 間隔が「いちばん短い」になるまでの秒数
+  const GAS_WARNING = 1.0;           // 噴射前の予告（「!」と点線）の秒数
+  const GAS_DPS = 5;                 // ガス中の継続ダメージ(1秒あたり)
+  const GAS_MASH = 0.11;             // 連打1回で抜けるガスの量（1.0 で全部。0.11 なら約9回）
+  const GAS_DECAY = 0.04;            // 何もしなくても1秒で抜けるガスの量
+  const GAS_IMMUNE = 1.0;            // 脱出後にガスが効かない時間(秒)
+
+  // --- おにぎり（回復） ---
+  const ITEM_FIRST = [9, 14];        // スタートから最初のおにぎりまでの秒数
+  const ITEM_INTERVAL = [10, 17];    // おにぎりの間隔(秒)
+  const ITEM_HEAL = 20;              // 回復量
+  // =====================================================================
+
   const FONT = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif';
 
   const canvas = document.getElementById('game');
@@ -249,8 +296,26 @@
     ctx.moveTo(50, -104 + bob); ctx.lineTo(52, -118 + bob); ctx.lineTo(58, -105 + bob);
     ctx.closePath(); ctx.fill();
     // 目
-    ctx.fillStyle = '#111';
-    ctx.beginPath(); ctx.arc(62, -101 + bob, 2, 0, Math.PI * 2); ctx.fill();
+    if (raise > 0.5) {
+      // 苦しくてぎゅっとつぶった「><」の目
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.save();
+      ctx.translate(61, -101 + bob);
+      ctx.rotate(0.7 * raise); // 首の傾きを打ち消して目を水平に保つ
+      ctx.fillStyle = pal.belly;
+      ctx.beginPath(); ctx.ellipse(-0.5, 0, 6, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-3.5, -3.5); ctx.lineTo(2.5, 0); ctx.lineTo(-3.5, 3.5);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.arc(62, -101 + bob, 2, 0, Math.PI * 2); ctx.fill();
+    }
     // たてがみ
     ctx.strokeStyle = pal.mane;
     ctx.lineWidth = 6;
@@ -343,10 +408,14 @@
     if (raise > 0.5) {
       // 「><」の苦しい目
       ctx.strokeStyle = '#111';
-      ctx.lineWidth = 1.4;
+      ctx.save();
+      ctx.translate(5.5, -1);
+      ctx.rotate(0.5 * raise); // 頭の傾きを打ち消して目を水平に保つ
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(4, -3); ctx.lineTo(7, -1); ctx.lineTo(4, 1);
+      ctx.moveTo(-2, -2.5); ctx.lineTo(2, 0); ctx.lineTo(-2, 2.5);
       ctx.stroke();
+      ctx.restore();
     } else {
       ctx.fillStyle = '#111';
       ctx.beginPath(); ctx.arc(7, -1, 1.6, 0, Math.PI * 2); ctx.fill();
@@ -371,7 +440,7 @@
     const verts = [];
     const n = 9;
     for (let i = 0; i < n; i++) verts.push(rand(0.78, 1.05));
-    return { x, y, r, verts, big, dmg: big ? 30 : 18, tint: rand(-12, 12) };
+    return { x, y, r, verts, big, dmg: big ? ROCK_DMG_BIG : ROCK_DMG_SMALL, tint: rand(-12, 12) };
   }
 
   function drawRock(rk) {
@@ -454,6 +523,42 @@
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
 
+  // プレイヤーを包むガス雲（奥側と手前側に分けて描き、体が雲の中にあるように見せる）
+  const CLOUD_PUFFS = [];
+  for (let i = 0; i < 16; i++) {
+    CLOUD_PUFFS.push({ a: (i / 16) * Math.PI * 2 + rand(-0.15, 0.15), d: rand(0.85, 1.05), r: rand(26, 36), ph: rand(0, 6), inner: false });
+  }
+  for (let i = 0; i < 7; i++) {
+    CLOUD_PUFFS.push({ a: rand(0, Math.PI * 2), d: rand(0.15, 0.55), r: rand(30, 42), ph: rand(0, 6), inner: true });
+  }
+
+  function softPuff(x, y, r, a) {
+    const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, `rgba(255,246,140,${a.toFixed(3)})`);
+    g.addColorStop(0.55, `rgba(232,212,60,${(a * 0.8).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(210,190,40,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawGasCloud(front) {
+    const k = player.cloud;
+    if (k < 0.02) return;
+    const caught = player.gas > 0;
+    // 捕まっている間は残りガス量で大きさが変わり、脱出時はふわっと広がって消える
+    const sc = caught ? (0.72 + 0.28 * player.gas) * (0.6 + 0.4 * k) : 1 + (1 - k) * 0.8;
+    const cx = PX + 5, cy = player.y - 66;
+    for (const p of CLOUD_PUFFS) {
+      const a = p.a + time * 0.5;
+      const isFront = !p.inner && Math.sin(a) > -0.1; // 下半分と左右は手前に
+      if (isFront !== front) continue;
+      const x = cx + Math.cos(a) * 92 * p.d * sc + Math.sin(time * 2 + p.ph) * 5;
+      const y = cy + Math.sin(a) * 64 * p.d * sc + Math.cos(time * 2.3 + p.ph) * 4;
+      const r = p.r * sc * (1 + 0.1 * Math.sin(time * 3 + p.ph));
+      softPuff(x, y, r, (front ? 0.5 : 0.75) * k);
+    }
+  }
+
   function drawGas(g) {
     const sc = Math.min(1, 0.3 + g.age * 2.5) * (1 + g.age * 0.2);
     ctx.fillStyle = 'rgba(150,140,20,0.18)';
@@ -480,28 +585,25 @@
   let overTime = 0;
   let player, bigHorse, rocks, items, parts, texts, speedLines, gases;
   let spawnT, itemT, gasT, shake, flash;
-  const GAS_DECAY = 0.04;     // 何もしなくても少しずつ抜ける量(/s)
-  const GAS_MASH = 0.11;      // 連打1回で減る量
-  const GAS_DPS = 5;          // ガス中の継続ダメージ(/s)
 
   function reset() {
     runTime = 0;
-    speed = 330;
+    speed = SPEED_START;
     dist = 0;
     player = {
       y: (TOP + BOTTOM) / 2, target: null, hp: MAX_HP, shownHp: MAX_HP, inv: 0, phase: 0,
-      gas: 0, raise: 0, gasVis: 0, gasImmune: 0, mashPop: 0,
+      gas: 0, raise: 0, gasVis: 0, gasImmune: 0, mashPop: 0, cloud: 0,
     };
     bigHorse = { y: TOP + 40, ty: TOP + 40, phase: 1.3, retarget: 1, xOff: 0, mode: 'run', modeT: 0, aimY: 0, tail: 0 };
     gases = [];
-    gasT = rand(7, 10);
+    gasT = rand(GAS_FIRST[0], GAS_FIRST[1]);
     rocks = [];
     items = [];
     parts = [];
     texts = [];
     speedLines = [];
-    spawnT = 1.4;
-    itemT = rand(9, 14);
+    spawnT = ROCK_FIRST;
+    itemT = rand(ITEM_FIRST[0], ITEM_FIRST[1]);
     shake = 0;
     flash = 0;
     newBest = false;
@@ -535,8 +637,13 @@
 
   function releaseGas() {
     player.gas = 0;
-    player.gasImmune = 1.0;
+    player.gasImmune = GAS_IMMUNE;
     addSparkles(PX, player.y - 80);
+    for (let i = 0; i < 12; i++) {
+      const a = rand(0, Math.PI * 2), sp = rand(80, 200);
+      parts.push({ x: PX + Math.cos(a) * 50, y: player.y - 66 + Math.sin(a) * 35, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7,
+        life: 0.6, max: 0.6, r: rand(10, 18), color: '240,225,70', grow: 30 });
+    }
     texts.push({ x: PX, y: player.y - 150, text: '脱出！', color: '#9ef0ff', life: 1 });
   }
 
@@ -650,12 +757,12 @@
 
   function spawnWave() {
     let count = 1;
-    if (runTime > 20 && Math.random() < 0.45) count = 2;
-    if (runTime > 50 && Math.random() < 0.3) count = 3;
+    if (runTime > ROCK_DOUBLE_AFTER && Math.random() < ROCK_DOUBLE_CHANCE) count = 2;
+    if (runTime > ROCK_TRIPLE_AFTER && Math.random() < ROCK_TRIPLE_CHANCE) count = 3;
     // 必ず通れる隙間が残るように、レーンを重複なしで選ぶ（最大3つ / 5レーン）
     const lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, count);
     lanes.forEach((ln, i) => {
-      const big = Math.random() < clamp(0.2 + runTime * 0.006, 0.2, 0.5);
+      const big = Math.random() < clamp(ROCK_BIG_CHANCE_START + runTime * ROCK_BIG_CHANCE_GROW, 0, ROCK_BIG_CHANCE_MAX);
       const x = W + 60 + (count === 3 ? i * 140 : rand(0, 50));
       rocks.push(makeRock(x, laneY(ln) + rand(-10, 10), big));
     });
@@ -671,7 +778,7 @@
 
     if (playing) {
       runTime += dt;
-      speed = Math.min(980, 330 + runTime * 9);
+      speed = Math.min(SPEED_MAX, SPEED_START + runTime * SPEED_GROW);
     } else if (state === 'title') {
       speed = 300;
     } else if (state === 'over') {
@@ -712,7 +819,7 @@
         if (gasT <= 0 && player.gas <= 0) {
           // 狙いを定める：プレイヤーと同じ列へ移動してしっぽを上げる
           bigHorse.mode = 'aim';
-          bigHorse.modeT = 1.0;
+          bigHorse.modeT = GAS_WARNING;
           bigHorse.aimY = player.y;
         }
       } else if (bigHorse.mode === 'aim') {
@@ -729,8 +836,8 @@
         if (bigHorse.modeT <= 0) {
           bigHorse.mode = 'run';
           bigHorse.retarget = rand(0.5, 1.2);
-          const k = clamp(runTime / 90, 0, 1);
-          gasT = rand(lerp(7, 3.5, k), lerp(11, 6, k));
+          const k = clamp(runTime / GAS_RAMP_TIME, 0, 1);
+          gasT = rand(lerp(GAS_INTERVAL_START[0], GAS_INTERVAL_END[0], k), lerp(GAS_INTERVAL_START[1], GAS_INTERVAL_END[1], k));
         }
       }
     } else if (state !== 'play') {
@@ -765,14 +872,14 @@
       spawnT -= dt;
       if (spawnT <= 0) {
         spawnWave();
-        const base = clamp(1.25 - runTime * 0.012, 0.45, 1.25);
-        spawnT = base * rand(0.75, 1.25);
+        const base = Math.max(ROCK_INTERVAL_MIN, ROCK_INTERVAL_START - runTime * ROCK_INTERVAL_SHRINK);
+        spawnT = base * rand(1 - ROCK_INTERVAL_RANDOM, 1 + ROCK_INTERVAL_RANDOM);
       }
       // おにぎり（回復）
       itemT -= dt;
       if (itemT <= 0) {
         items.push({ x: W + 60, y: laneY(Math.floor(rand(0, LANES))), seed: rand(0, 6) });
-        itemT = rand(10, 17);
+        itemT = rand(ITEM_INTERVAL[0], ITEM_INTERVAL[1]);
       }
     }
 
@@ -808,6 +915,7 @@
       if (player.hp <= 0) gameOver();
     }
     player.raise = lerp(player.raise, player.gas > 0 ? 1 : 0, Math.min(1, dt * 8));
+    player.cloud = lerp(player.cloud, player.gas > 0 ? 1 : 0, Math.min(1, dt * (player.gas > 0 ? 6 : 2.5)));
     player.gasVis = lerp(player.gasVis, player.gas > 0 && state === 'play' ? 1 : 0, Math.min(1, dt * 4));
 
     // 岩とアイテムの移動・当たり判定
@@ -818,7 +926,7 @@
           Math.abs(rk.y - player.y) < rk.r * 0.45 + 16) {
         rk.dead = true;
         player.hp = Math.max(0, player.hp - rk.dmg);
-        player.inv = 1.1;
+        player.inv = HIT_INVINCIBLE;
         shake = 0.35;
         flash = 0.3;
         addShards(rk.x, rk.y - rk.r * 0.6, 14);
@@ -833,10 +941,10 @@
       it.x -= speed * dt;
       if (playing && !it.got && Math.abs(it.x - PX) < 50 && Math.abs(it.y - player.y) < 30) {
         it.got = true;
-        const heal = Math.min(20, MAX_HP - player.hp);
+        const heal = Math.min(ITEM_HEAL, MAX_HP - player.hp);
         player.hp += heal;
         addSparkles(it.x, it.y - 30);
-        texts.push({ x: PX, y: player.y - 140, text: '+20 回復!', color: '#7dff8a', life: 0.9 });
+        texts.push({ x: PX, y: player.y - 140, text: `+${ITEM_HEAL} 回復!`, color: '#7dff8a', life: 0.9 });
       }
     }
     items = items.filter((it) => !it.got && it.x > -60);
@@ -876,6 +984,7 @@
   function drawPlayer() {
     const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
     drawShadow(PX, player.y + 2, 60, 9);
+    drawGasCloud(false);
     ctx.save();
     if (blink) ctx.globalAlpha = 0.35;
     ctx.translate(PX, player.y);
@@ -883,13 +992,7 @@
     drawHorse(player.phase, PLAYER_HORSE, { raise: player.raise });
     drawNinja(player.phase, time, player.raise);
     ctx.restore();
-    if (player.gas > 0) {
-      // まとわりつくガス
-      for (let i = 0; i < 8; i++) {
-        const a = time * 2.2 + i * (Math.PI * 2 / 8);
-        drawPuff(PX + Math.cos(a) * 80, player.y - 72 + Math.sin(a) * 56, 13 + Math.sin(time * 4 + i) * 3, 0.45);
-      }
-    }
+    drawGasCloud(true);
   }
 
   function drawBigHorse() {
@@ -1035,7 +1138,7 @@
     }
     if (player.gas <= 0) return;
     const pop = player.mashPop > 0 ? 1 + player.mashPop * 1.2 : 1;
-    const cx = PX + 10, cy = Math.max(110, player.y - 190);
+    const cx = PX + 10, cy = Math.max(105, player.y - 215);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(pop, pop);
