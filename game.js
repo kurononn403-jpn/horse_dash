@@ -17,41 +17,41 @@
 
   // --- 走る速さ ---
   const SPEED_START = 330;           // スタート時の速さ
-  const SPEED_GROW = 9;              // 1秒ごとに増える速さ
+  const SPEED_GROW = 3;              // 1秒ごとに増える速さ
   const SPEED_MAX = 980;             // 速さの上限
 
   // --- 岩 ---
   const ROCK_FIRST = 1.4;            // スタートから最初の岩までの秒数
-  const ROCK_INTERVAL_START = 1.25;  // 岩が出る間隔(秒)：スタート時
-  const ROCK_INTERVAL_MIN = 0.45;    // 岩が出る間隔(秒)：いちばん短いとき
-  const ROCK_INTERVAL_SHRINK = 0.012;// 1秒ごとに間隔が短くなる量
+  const ROCK_INTERVAL_START = 6.25;  // 岩が出る間隔(秒)：スタート時
+  const ROCK_INTERVAL_MIN = 3.45;    // 岩が出る間隔(秒)：いちばん短いとき
+  const ROCK_INTERVAL_SHRINK = 0.0;// 1秒ごとに間隔が短くなる量
   const ROCK_INTERVAL_RANDOM = 0.25; // 間隔のばらつき（0.25 なら ±25%）
   const ROCK_DOUBLE_AFTER = 20;      // この秒数を過ぎると2個同時に出るようになる
-  const ROCK_DOUBLE_CHANCE = 0.45;   // 2個同時に出る確率
-  const ROCK_TRIPLE_AFTER = 50;      // この秒数を過ぎると3個同時に出るようになる
-  const ROCK_TRIPLE_CHANCE = 0.3;    // 3個同時に出る確率
-  const ROCK_BIG_CHANCE_START = 0.2; // 大きい岩の確率：スタート時
-  const ROCK_BIG_CHANCE_GROW = 0.006;// 大きい岩の確率が1秒ごとに増える量
-  const ROCK_BIG_CHANCE_MAX = 0.5;   // 大きい岩の確率の上限
-  const ROCK_DMG_SMALL = 18;         // 小さい岩のダメージ
-  const ROCK_DMG_BIG = 30;           // 大きい岩のダメージ
+  const ROCK_DOUBLE_CHANCE = 0.15;   // 2個同時に出る確率
+  const ROCK_TRIPLE_AFTER = 950;      // この秒数を過ぎると3個同時に出るようになる
+  const ROCK_TRIPLE_CHANCE = 0.01;    // 3個同時に出る確率
+  const ROCK_BIG_CHANCE_START = 0.05; // 大きい岩の確率：スタート時
+  const ROCK_BIG_CHANCE_GROW = 0.001;// 大きい岩の確率が1秒ごとに増える量
+  const ROCK_BIG_CHANCE_MAX = 0.2;   // 大きい岩の確率の上限
+  const ROCK_DMG_SMALL = 10;         // 小さい岩のダメージ
+  const ROCK_DMG_BIG = 15;           // 大きい岩のダメージ
   const HIT_INVINCIBLE = 1.1;        // 岩に当たった後の無敵時間(秒)
 
   // --- 白馬のガス ---
-  const GAS_FIRST = [7, 10];         // スタートから最初のガスまでの秒数
-  const GAS_INTERVAL_START = [7, 11];// ガスの間隔(秒)：スタート時
-  const GAS_INTERVAL_END = [3.5, 6]; // ガスの間隔(秒)：いちばん短いとき
+  const GAS_FIRST = [3, 5];         // スタートから最初のガスまでの秒数
+  const GAS_INTERVAL_START = [3, 6];// ガスの間隔(秒)：スタート時
+  const GAS_INTERVAL_END = [2, 5]; // ガスの間隔(秒)：いちばん短いとき
   const GAS_RAMP_TIME = 90;          // 間隔が「いちばん短い」になるまでの秒数
   const GAS_WARNING = 1.0;           // 噴射前の予告（「!」と点線）の秒数
   const GAS_DPS = 5;                 // ガス中の継続ダメージ(1秒あたり)
-  const GAS_MASH = 0.11;             // 連打1回で抜けるガスの量（1.0 で全部。0.11 なら約9回）
-  const GAS_DECAY = 0.04;            // 何もしなくても1秒で抜けるガスの量
-  const GAS_IMMUNE = 1.0;            // 脱出後にガスが効かない時間(秒)
+  const GAS_MASH = 0.03;             // 連打1回で抜けるガスの量（1.0 で全部。0.11 なら約9回）
+  const GAS_DECAY = 0.001;            // 何もしなくても1秒で抜けるガスの量
+  const GAS_IMMUNE = 0.5;            // 脱出後にガスが効かない時間(秒)
 
   // --- おにぎり（回復） ---
   const ITEM_FIRST = [9, 14];        // スタートから最初のおにぎりまでの秒数
   const ITEM_INTERVAL = [10, 17];    // おにぎりの間隔(秒)
-  const ITEM_HEAL = 20;              // 回復量
+  const ITEM_HEAL = 30;              // 回復量
   // =====================================================================
 
   const FONT = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif';
@@ -1142,7 +1142,7 @@
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(pop, pop);
-    outlinedText(isTouch ? 'タップ連打で振りほどけ！' : 'Space 連打で振りほどけ！', 0, 0, 22, '#fff06a');
+    outlinedText(isTouch ? '' : '', 0, 0, 22, '#fff06a');
     ctx.restore();
     // 残りガスゲージ
     const bw = 160, bh = 12, bx = cx - bw / 2, by = cy + 20;
@@ -1152,7 +1152,7 @@
     ctx.fillStyle = '#e8d43a';
     roundRect(bx, by, Math.max(6, bw * player.gas), bh, 5);
     ctx.fill();
-    outlinedText('⇅ 操作反転中', cx, by + 32, 16, '#ffb0b0', 'center', 'normal');
+    outlinedText('', cx, by + 32, 16, '#ffb0b0', 'center', 'normal');
   }
 
   function dim(a) {
@@ -1227,8 +1227,8 @@
     if (state === 'play' && player.hp <= 30) {
       const pulse = 0.25 + Math.sin(time * 6) * 0.12;
       const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.65);
-      g.addColorStop(0, 'rgba(255,0,0,0)');
-      g.addColorStop(1, `rgba(255,0,0,${pulse.toFixed(3)})`);
+      g.addColorStop(0, 'rgba(255,255,0,0)');
+      g.addColorStop(1, `rgba(255,255,0,${pulse.toFixed(3)})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
